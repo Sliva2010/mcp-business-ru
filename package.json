@@ -1,0 +1,51 @@
+{
+  "name": "mcp-business-ru",
+  "version": "1.0.0",
+  "description": "MCP-сервер для ИИ-ассистентов в РФ: проверка реквизитов, компании по ИНН, банки по БИК, курсы ЦБ, производственный календарь",
+  "scripts": {
+    "build": "tsc -p .",
+    "prepare": "tsc -p .",
+    "start": "node dist/index.js",
+    "test": "vitest run",
+    "lint": "biome check .",
+    "check": "biome check . && tsc -p . --noEmit && vitest run",
+    "smoke": "npm run build && node scripts/smoke.mjs",
+    "inspect": "npx @modelcontextprotocol/inspector node dist/index.js"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "inn",
+    "dadata",
+    "cbr",
+    "production-calendar",
+    "russia"
+  ],
+  "author": "Вячеслав Маркешкин (https://github.com/Sliva2010)",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.4.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.8",
+    "@modelcontextprotocol/client": "2.4.0",
+    "@types/node": "24.19.2",
+    "typescript": "7.0.2",
+    "vitest": "5.1.1"
+  },
+  "bin": {
+    "mcp-business-ru": "dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sliva2010/mcp-business-ru.git"
+  }
+}
