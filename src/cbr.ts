@@ -18,7 +18,13 @@ export interface RatesSnapshot {
 
 const CBR_URL = 'https://www.cbr.ru/scripts/XML_daily.asp';
 const num = (s: string) => Number(s.replace(',', '.'));
-const tag = (xml: string, name: string) => new RegExp(`<${name}>([^<]*)</${name}>`).exec(xml)?.[1] ?? '';
+const TAGS = {
+  CharCode: /<CharCode>([^<]*)<\/CharCode>/,
+  Name: /<Name>([^<]*)<\/Name>/,
+  Nominal: /<Nominal>([^<]*)<\/Nominal>/,
+  Value: /<Value>([^<]*)<\/Value>/,
+} as const;
+const tag = (xml: string, name: keyof typeof TAGS) => TAGS[name].exec(xml)?.[1] ?? '';
 
 export function parseCbrXml(xml: string): RatesSnapshot {
   const date = /<ValCurs Date="(\d{2})\.(\d{2})\.(\d{4})"/.exec(xml);
