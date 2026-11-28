@@ -1,0 +1,266 @@
+---
+const base = import.meta.env.BASE_URL;
+const repo = 'https://github.com/Sliva2010/mcp-business-ru';
+const tools = [
+  ['validate_requisites', 'ИНН, ОГРН, КПП, БИК и ключ счёта — офлайн'],
+  ['find_company', 'Карточка компании по ИНН из ЕГРЮЛ'],
+  ['find_bank', 'Банк по БИК: корр. счёт, SWIFT'],
+  ['currency_rates', 'Официальные курсы ЦБ на дату'],
+  ['convert_currency', 'Пересчёт по курсу ЦБ'],
+  ['working_days', 'Рабочие дни и норма часов'],
+  ['add_working_days', 'Срок «в течение N рабочих дней»'],
+];
+const config = `{
+  "mcpServers": {
+    "business-ru": {
+      "command": "node",
+      "args": ["/путь/mcp-business-ru/dist/index.js"],
+      "env": { "DADATA_API_KEY": "ваш_ключ" }
+    }
+  }
+}`;
+---
+
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>mcp-business-ru — инструменты для ИИ-агентов в РФ</title>
+    <meta name="description" content="MCP-сервер для Claude, Cursor и других ИИ: проверка реквизитов, компании по ИНН, курсы ЦБ, производственный календарь." />
+    <link rel="icon" href={`data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230a0d0b'/><path d='M8 11l6 5-6 5M16 22h8' stroke='%2363f2a4' stroke-width='3' fill='none' stroke-linecap='round'/></svg>`} />
+  </head>
+  <body>
+    <div class="scan" aria-hidden="true"></div>
+    <header class="nav">
+      <a class="brand mono" href="#top"><span class="caret">❯</span> mcp-business-ru</a>
+      <a class="btn btn-mint" href={repo}>GitHub ↗</a>
+    </header>
+    <main id="top">
+      <section class="hero">
+        <p class="mono kicker" data-in>Model Context Protocol · TypeScript · MIT</p>
+        <h1>ИИ знает всё.<br /><span class="dim">Кроме курса ЦБ на сегодня</span><span class="cursor" aria-hidden="true">▌</span></h1>
+        <p class="lead" data-in>MCP-сервер подключает к Claude, Cursor и любому MCP-клиенту первоисточники вместо догадок: реквизиты, ЕГРЮЛ, курсы ЦБ и производственный календарь РФ.</p>
+        <div class="term" data-term>
+          <div class="t-bar"><i></i><i></i><i></i><em class="mono">claude — business-ru</em></div>
+          <div class="t-body mono" data-typer></div>
+        </div>
+      </section>
+
+      <section class="play">
+        <h2>Попробуйте прямо здесь</h2>
+        <p class="sub">Эти виджеты используют тот же код и те же источники, что и MCP-сервер.</p>
+        <div class="tools-grid">
+          <form class="tool" data-req>
+            <span class="mono label">validate_requisites</span>
+            <h3>Проверка реквизитов</h3>
+            <label>ИНН<input name="inn" value="7707083893" inputmode="numeric" /></label>
+            <label>БИК<input name="bic" value="044525225" inputmode="numeric" /></label>
+            <label>Корр. счёт<input name="corr" value="30101810400000000225" inputmode="numeric" /></label>
+            <div class="out mono" data-req-out></div>
+          </form>
+          <form class="tool" data-days>
+            <span class="mono label">add_working_days</span>
+            <h3>Срок в рабочих днях</h3>
+            <label>Дата начала<input name="start" type="date" value="2026-12-25" /></label>
+            <label>Рабочих дней<input name="n" type="number" min="1" max="120" value="10" /></label>
+            <div class="out mono" data-days-out>…</div>
+          </form>
+          <div class="tool" data-rates>
+            <span class="mono label">currency_rates</span>
+            <h3>Курсы ЦБ сегодня</h3>
+            <ul class="rates mono" data-rates-out><li>загрузка…</li></ul>
+            <p class="note">Источник: ЦБ РФ (зеркало cbr-xml-daily.ru)</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="list">
+        <h2>7 инструментов</h2>
+        <ul class="tools">
+          {tools.map(([n, d]) => <li data-row><code class="mono">{n}</code><span>{d}</span></li>)}
+        </ul>
+      </section>
+
+      <section class="install">
+        <h2>Подключение за минуту</h2>
+        <div class="steps">
+          <div><span class="mono label">1 · установка</span><pre class="mono">git clone {repo}.git
+cd mcp-business-ru && npm ci && npm run build</pre></div>
+          <div><span class="mono label">2 · claude_desktop_config.json / .cursor/mcp.json</span><pre class="mono">{config}</pre></div>
+        </div>
+        <p class="sub">27 тестов: настоящий MCP-клиент и сервер в одном процессе. Официальный SDK v2, спецификация 2026-07-28.</p>
+        <a class="btn btn-mint xl" href={repo}>Открыть на GitHub</a>
+      </section>
+    </main>
+    <footer class="foot mono">Автор — <a href="https://sliva2010.github.io/">Вячеслав Маркешкин</a> · делаю ИИ-интеграции и ботов для бизнеса</footer>
+
+    <script>
+      import gsap from 'gsap';
+      import { ScrollTrigger } from 'gsap/ScrollTrigger';
+      import { validateRequisites } from '../../../src/validators';
+
+      // Печатающийся диалог в терминале
+      const lines: [string, string][] = [
+        ['q', '› До какого числа оплатить счёт, если по договору 10 рабочих дней с 25 декабря?'],
+        ['tool', '⏺ business-ru · add_working_days'],
+        ['dim', '  { "start": "2026-12-25", "days": 10 }'],
+        ['ok', '  ⎿ { "date": "2027-01-19" }'],
+        ['tool', '⏺ business-ru · validate_requisites'],
+        ['dim', '  { "inn": "7707083893", "bic": "044525225" }'],
+        ['ok', '  ⎿ { "allValid": true }'],
+        ['a', 'Реквизиты корректны. Оплатить нужно до 19 января 2027 — новогодние каникулы не входят в срок.'],
+      ];
+      const typer = document.querySelector<HTMLElement>('[data-typer]')!;
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      (async () => {
+        for (const [cls, text] of lines) {
+          const p = document.createElement('p');
+          p.className = cls;
+          typer.append(p);
+          if (reduce) { p.textContent = text; continue; }
+          for (const ch of text) { p.textContent += ch; await new Promise((r) => setTimeout(r, cls === 'q' || cls === 'a' ? 18 : 6)); }
+          await new Promise((r) => setTimeout(r, cls === 'ok' ? 500 : 250));
+        }
+      })();
+
+      // Реквизиты
+      const req = document.querySelector<HTMLFormElement>('[data-req]')!;
+      const reqOut = document.querySelector<HTMLElement>('[data-req-out]')!;
+      const names: Record<string, string> = { inn: 'ИНН', bic: 'БИК', corr_account: 'Корр. счёт' };
+      const check = () => {
+        const f = new FormData(req);
+        const r = validateRequisites({ inn: String(f.get('inn') || '') || undefined, bic: String(f.get('bic') || '') || undefined, corr_account: String(f.get('corr') || '') || undefined });
+        reqOut.innerHTML = Object.entries(r).map(([k, v]) => `<p class="${v.valid ? 'ok' : 'bad'}">${v.valid ? '✓' : '✗'} ${names[k] ?? k}${v.reason ? ' — ' + v.reason : ''}</p>`).join('') || '<p>Введите реквизиты</p>';
+      };
+      req.addEventListener('input', check);
+      check();
+
+      // Рабочие дни через производственный календарь
+      const daysForm = document.querySelector<HTMLFormElement>('[data-days]')!;
+      const daysOut = document.querySelector<HTMLElement>('[data-days-out]')!;
+      const cache = new Map<number, string>();
+      const year = async (y: number) => {
+        if (!cache.has(y)) cache.set(y, (await (await fetch(`https://isdayoff.ru/api/getdata?year=${y}&pre=1&cc=ru`)).text()).trim());
+        return cache.get(y)!;
+      };
+      const doy = (d: Date) => Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 1)) / 864e5);
+      const calc = async () => {
+        const f = new FormData(daysForm);
+        const n = Math.min(120, Math.max(1, Number(f.get('n'))));
+        const [y, m, d] = String(f.get('start')).split('-').map(Number);
+        if (!y) return;
+        daysOut.textContent = 'считаю…';
+        try {
+          let date = new Date(y, m! - 1, d);
+          let left = n;
+          let skipped = 0;
+          while (left > 0) {
+            date = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+            const kind = (await year(date.getFullYear()))[doy(date)];
+            if (kind === '1') skipped++;
+            else left--;
+          }
+          daysOut.innerHTML = `<p class="ok">⎿ ${date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })}</p><p>${skipped} нерабочих дней пропущено</p>`;
+        } catch {
+          daysOut.textContent = 'календарь недоступен, попробуйте позже';
+        }
+      };
+      daysForm.addEventListener('input', calc);
+      calc();
+
+      // Курсы ЦБ
+      fetch('https://www.cbr-xml-daily.ru/daily_json.js')
+        .then((r) => r.json())
+        .then((d) => {
+          const el = document.querySelector<HTMLElement>('[data-rates-out]')!;
+          el.innerHTML = ['USD', 'EUR', 'CNY', 'KZT', 'TRY'].map((c) => {
+            const v = d.Valute[c];
+            const diff = v.Value - v.Previous;
+            return `<li><b>${c}</b><span>${(v.Value / v.Nominal).toFixed(c === 'KZT' ? 4 : 2)} ₽</span><i class="${diff >= 0 ? 'up' : 'down'}">${diff >= 0 ? '▲' : '▼'} ${Math.abs(diff / v.Nominal).toFixed(2)}</i></li>`;
+          }).join('');
+          el.insertAdjacentHTML('beforeend', `<li class="date">на ${new Date(d.Date).toLocaleDateString('ru-RU')}</li>`);
+        })
+        .catch(() => (document.querySelector<HTMLElement>('[data-rates-out]')!.innerHTML = '<li>ЦБ недоступен</li>'));
+
+      gsap.registerPlugin(ScrollTrigger);
+      if (!reduce) {
+        gsap.from('h1', { y: 60, opacity: 0, duration: 1.1, ease: 'power4.out' });
+        gsap.from('[data-in]', { opacity: 0, y: 20, duration: 0.8, stagger: 0.12, delay: 0.3 });
+        gsap.from('[data-term]', { y: 80, opacity: 0, rotateX: 12, duration: 1.2, delay: 0.4, ease: 'power3.out' });
+        gsap.from('.tool', { y: 60, opacity: 0, stagger: 0.12, duration: 0.9, ease: 'power3.out', scrollTrigger: { trigger: '.tools-grid', start: 'top 80%' } });
+        gsap.from('[data-row]', { x: -40, opacity: 0, stagger: 0.07, duration: 0.6, scrollTrigger: { trigger: '.tools', start: 'top 80%' } });
+      }
+    </script>
+
+    <style>
+      @font-face { font-family: 'Unbounded'; src: url('../assets/fonts/unbounded.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }
+      @font-face { font-family: 'Onest'; src: url('../assets/fonts/onest.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
+      @font-face { font-family: 'JetBrains Mono'; src: url('../assets/fonts/jetbrainsmono.woff2') format('woff2'); font-weight: 400 600; font-display: swap; }
+      :root { --bg: #0a0d0b; --panel: #111613; --line: #1f2a23; --fg: #e6efe9; --muted: #7d8c83; --mint: #63f2a4; --red: #ff6b6b; --display: 'Unbounded', system-ui, sans-serif; }
+      * { box-sizing: border-box; }
+      html { background: var(--bg); color: var(--fg); font-family: 'Onest', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+      body { margin: 0; overflow-x: hidden; background: radial-gradient(60% 40% at 80% 0%, rgb(99 242 164 / 0.1), transparent 70%), var(--bg); }
+      a { color: inherit; }
+      .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+      .scan { position: fixed; inset: 0; pointer-events: none; z-index: 50; background: repeating-linear-gradient(0deg, rgb(255 255 255 / 0.025) 0 1px, transparent 1px 3px); }
+      .btn { display: inline-flex; align-items: center; min-height: 46px; padding: 0 20px; border-radius: 10px; font-weight: 600; text-decoration: none; transition: box-shadow 0.3s, transform 0.2s; }
+      .btn:active { transform: scale(0.97); }
+      .btn-mint { background: var(--mint); color: #04130b; box-shadow: 0 0 30px -6px rgb(99 242 164 / 0.6); }
+      .btn-mint:hover { box-shadow: 0 0 44px -4px rgb(99 242 164 / 0.9); }
+      .xl { min-height: 58px; padding: 0 30px; font-size: 17px; margin-top: 18px; }
+      .nav { position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; padding: 14px clamp(20px, 4vw, 48px); background: rgb(10 13 11 / 0.8); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+      .brand { text-decoration: none; font-size: 15px; }
+      .caret { color: var(--mint); }
+      section { max-width: 1240px; margin: 0 auto; padding: clamp(80px, 10vw, 140px) clamp(20px, 4vw, 48px) 0; }
+      .hero { padding-top: clamp(60px, 8vw, 110px); }
+      .kicker { color: var(--mint); font-size: 13px; }
+      h1 { font: 800 clamp(40px, 6.6vw, 100px) / 1 var(--display); letter-spacing: -0.05em; margin: 18px 0 0; }
+      .dim { color: var(--muted); }
+      .cursor { color: var(--mint); animation: blink 1s steps(1) infinite; }
+      @keyframes blink { 50% { opacity: 0; } }
+      .lead { max-width: 640px; color: #b8c6bd; font-size: clamp(17px, 1.5vw, 20px); line-height: 1.6; margin: 26px 0 0; }
+      .term { margin-top: 48px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); box-shadow: 0 40px 100px -40px rgb(99 242 164 / 0.35); perspective: 800px; }
+      .t-bar { display: flex; gap: 6px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+      .t-bar i { width: 10px; height: 10px; border-radius: 50%; background: #2a352e; }
+      .t-bar em { margin-left: 10px; font-style: normal; font-size: 12px; color: var(--muted); }
+      .t-body { padding: 22px; font-size: 14px; line-height: 1.7; min-height: 300px; }
+      :global(.t-body p) { margin: 0; white-space: pre-wrap; }
+      :global(.t-body .q) { color: #fff; }
+      :global(.t-body .tool) { color: #8fd3b0; margin-top: 14px; }
+      :global(.t-body .dim) { color: var(--muted); }
+      :global(.t-body .ok) { color: var(--mint); }
+      :global(.t-body .a) { color: #fff; margin-top: 14px; }
+      h2 { font: 800 clamp(32px, 4.4vw, 60px) / 1 var(--display); letter-spacing: -0.045em; margin: 0 0 14px; }
+      .sub { color: var(--muted); font-size: 17px; line-height: 1.6; max-width: 640px; }
+      .tools-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 36px; }
+      .tool { display: grid; align-content: start; gap: 12px; padding: 24px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); transition: border-color 0.3s; }
+      .tool:hover { border-color: rgb(99 242 164 / 0.5); }
+      .label { color: var(--mint); font-size: 12px; }
+      .tool h3 { font: 700 20px var(--display); letter-spacing: -0.03em; margin: 0 0 4px; }
+      .tool label { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
+      .tool input { background: var(--bg); border: 1px solid var(--line); color: var(--fg); border-radius: 10px; padding: 11px 12px; font: 15px 'JetBrains Mono', monospace; outline: none; color-scheme: dark; }
+      .tool input:focus { border-color: var(--mint); }
+      .out { min-height: 60px; font-size: 13px; line-height: 1.7; }
+      :global(.out p) { margin: 0; }
+      :global(.out .ok) { color: var(--mint); font-size: 15px; }
+      :global(.out .bad) { color: var(--red); }
+      .rates { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+      :global(.rates li) { display: grid; grid-template-columns: 48px 1fr auto; gap: 8px; padding: 8px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+      :global(.rates b) { color: var(--mint); }
+      :global(.rates .up) { color: var(--mint); font-style: normal; font-size: 12px; }
+      :global(.rates .down) { color: var(--red); font-style: normal; font-size: 12px; }
+      :global(.rates .date) { display: block; color: var(--muted); border: 0; font-size: 12px; }
+      .note { color: var(--muted); font-size: 12px; margin: 0; }
+      .tools { list-style: none; margin: 30px 0 0; padding: 0; border-top: 1px solid var(--line); }
+      .tools li { display: grid; grid-template-columns: minmax(240px, 0.6fr) 1fr; gap: 20px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+      .tools code { color: var(--mint); font-size: 15px; }
+      .tools span { color: #b8c6bd; }
+      .steps { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 28px 0 18px; }
+      pre { margin: 8px 0 0; padding: 20px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); font-size: 13px; line-height: 1.7; overflow-x: auto; color: #cfe0d6; }
+      .install { padding-bottom: 110px; }
+      .foot { border-top: 1px solid var(--line); padding: 28px clamp(20px, 4vw, 48px); color: var(--muted); font-size: 13px; }
+      @media (max-width: 900px) { .tools-grid, .steps { grid-template-columns: 1fr; } .tools li { grid-template-columns: 1fr; gap: 4px; } }
+    </style>
+  </body>
+</html>
